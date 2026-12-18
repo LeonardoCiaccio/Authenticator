@@ -10,7 +10,7 @@
 // The section sits next to the entries under SETTINGS_EXPORT_KEY. It has no
 // `secret`, so older versions and the upstream extension skip it on import.
 
-import { UserSettings } from "./settings";
+import { UserSettings, isValidAutolock } from "./settings";
 
 export const SETTINGS_EXPORT_KEY = "authenticatorSettings";
 const SETTINGS_DATA_TYPE = "Settings";
@@ -34,10 +34,6 @@ interface SettingsSection {
 
 const THEMES = ["light", "dark", "auto", "compact", "accessibility"];
 const ZOOMS = [125, 100, 90, 80, 67, 57, 50, 40, 33, 25, 20];
-// Auto-lock is in minutes; 0 turns it off. A week is far beyond any choice
-// the UI offers, so anything larger is treated as malformed.
-const MAX_AUTOLOCK_MINUTES = 7 * 24 * 60;
-
 // Keeps only known keys with valid values. Used both when exporting (what
 // is stored may predate validation) and when importing (the file is
 // untrusted input).
@@ -55,14 +51,8 @@ export function sanitizeSettings(raw: unknown): PortableSettings {
   if (input.zoom !== undefined && ZOOMS.includes(zoom)) {
     out.zoom = zoom;
   }
-  const autolock = Number(input.autolock);
-  if (
-    input.autolock !== undefined &&
-    Number.isInteger(autolock) &&
-    autolock >= 0 &&
-    autolock <= MAX_AUTOLOCK_MINUTES
-  ) {
-    out.autolock = autolock;
+  if (isValidAutolock(input.autolock)) {
+    out.autolock = Number(input.autolock);
   }
   for (const key of ["autofill", "smartFilter", "enableContextMenu"] as const) {
     if (typeof input[key] === "boolean") {

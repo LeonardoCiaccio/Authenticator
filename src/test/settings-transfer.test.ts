@@ -7,7 +7,11 @@ import {
   takeSettingsSection,
   withSettings,
 } from "../models/settings-transfer";
-import { StorageLocation, UserSettings } from "../models/settings";
+import {
+  StorageLocation,
+  UserSettings,
+  getAutolockMinutes,
+} from "../models/settings";
 
 describe("settings in backups", () => {
   const stored = {
@@ -116,5 +120,21 @@ describe("settings in backups", () => {
       expect(needsPermission).to.equal(!granted);
       expect(Boolean(UserSettings.items.enableContextMenu)).to.equal(granted);
     });
+  });
+});
+
+describe("auto-lock minutes", () => {
+  it("keeps 0 as never, not as the default", () => {
+    expect(getAutolockMinutes(0)).to.equal(0);
+    expect(getAutolockMinutes("0")).to.equal(0);
+    expect(sanitizeSettings({ autolock: 0 })).to.deep.equal({ autolock: 0 });
+  });
+
+  it("falls back to 30 when unset or invalid", () => {
+    for (const value of [undefined, null, "", " ", -1, 2.5, "abc", 99999]) {
+      expect(getAutolockMinutes(value)).to.equal(30);
+    }
+    expect(sanitizeSettings({ autolock: "" })).to.deep.equal({});
+    expect(getAutolockMinutes(15)).to.equal(15);
   });
 });

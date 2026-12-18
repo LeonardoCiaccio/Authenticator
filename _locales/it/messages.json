@@ -640,5 +640,9 @@
   "import_context_menu_skip": {
     "message": "Non ora",
     "description": "Import page: skip the context menu permission."
+  },
+  "autolock_hint": {
+    "message": "Minuti (0 = mai)",
+    "description": "Preferences: unit of the auto-lock delay; 0 disables auto-lock."
   }
 }

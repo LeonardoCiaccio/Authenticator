@@ -1,6 +1,11 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { UserSettings } from "../models/settings";
+import {
+  DEFAULT_AUTOLOCK_MINUTES,
+  UserSettings,
+  getAutolockMinutes,
+  isValidAutolock,
+} from "../models/settings";
 import { ManagedStorage } from "../models/storage";
 
 // Map any stored theme (incl. the retired normal/simple/flat) to a current one.
@@ -33,7 +38,7 @@ export const useMenuStore = defineStore("menu", () => {
   const enableContextMenu = ref(false);
   const theme = ref("light");
   const onboardingComplete = ref(false);
-  const autolock = ref(30);
+  const autolock = ref(DEFAULT_AUTOLOCK_MINUTES);
   const backupDisabled = ref(false);
   const exportDisabled = ref(false);
   const enforcePassword = ref(false);
@@ -55,7 +60,8 @@ export const useMenuStore = defineStore("menu", () => {
     enableContextMenu.value = UserSettings.items.enableContextMenu === true;
     theme.value = normalizeTheme(UserSettings.items.theme);
     onboardingComplete.value = UserSettings.items.onboardingComplete === true;
-    autolock.value = Number(UserSettings.items.autolock) || 30;
+    // not `|| 30`: 0 is a real value (never lock)
+    autolock.value = getAutolockMinutes(UserSettings.items.autolock);
     // All lookups share one managed-policy read (see ManagedStorage).
     [
       backupDisabled.value,
@@ -119,9 +125,13 @@ export const useMenuStore = defineStore("menu", () => {
     UserSettings.commitItems();
   }
 
-  function setAutolock(value: number) {
-    autolock.value = value;
-    UserSettings.items.autolock = value;
+  function setAutolock(value: number | string) {
+    // ignore an emptied or out-of-range field instead of saving it
+    if (!isValidAutolock(value)) {
+      return;
+    }
+    autolock.value = Number(value);
+    UserSettings.items.autolock = Number(value);
     UserSettings.commitItems();
   }
 
